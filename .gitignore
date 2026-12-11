@@ -1,0 +1,29 @@
+# Build output and signed packages
+Debug/
+Release/
+Build/
+Test/
+*.wgt
+.buildResult/
+.package/
+.sign/
+.rds_delta
+.sdk_delta.info
+
+# Local Tizen tooling state (contains absolute local paths)
+.tizen-rds/
+.settings/
+
+# Signing material — never commit
+*.p12
+*.pfx
+*.pem
+*.crt
+author.xml
+signature*.xml
+
+# Editor / OS
+*.code-workspace
+.vscode/
+.idea/
+.DS_Store

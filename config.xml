@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<widget xmlns="http://www.w3.org/ns/widgets" xmlns:tizen="http://tizen.org/ns/widgets" id="http://yourdomain/TizenM3UPlayer" version="1.0.0" viewmodes="maximized">
+   <name>TizenM3UPlayer</name>
+   <icon src="icon.png"></icon>
+   <content src="index.html"></content>
+   <access origin="*" subdomains="true"></access>
+   <tizen:allow-navigation>*</tizen:allow-navigation>
+   <tizen:content-security-policy>default-src * blob: data: 'unsafe-inline' 'unsafe-eval'; script-src 'self' 'unsafe-inline' 'unsafe-eval' blob:; media-src * blob: data: mediastream:; img-src * blob: data:; connect-src * blob: data:; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; object-src *</tizen:content-security-policy>
+   <feature name="http://tizen.org/feature/screen.size.normal.1080.1920"></feature>
+   <tizen:setting screen-orientation="landscape" context-menu="enable" background-support="disable" encryption="disable" install-location="auto" hwkey-event="enable"></tizen:setting>
+   <tizen:application id="MKFoHvKH1H.TizenM3UPlayer" package="MKFoHvKH1H" required_version="2.3"></tizen:application>
+   <tizen:privilege name="http://tizen.org/privilege/application.launch"></tizen:privilege>
+   <tizen:privilege name="http://tizen.org/privilege/internet"></tizen:privilege>
+   <tizen:privilege name="http://tizen.org/privilege/tv.inputdevice"></tizen:privilege>
+   <tizen:privilege name="http://tizen.org/privilege/tv.audio"></tizen:privilege>
+   <tizen:privilege name="http://tizen.org/privilege/tv.window"></tizen:privilege>
+   <tizen:privilege name="http://tizen.org/privilege/tv.display"></tizen:privilege>
+   <tizen:privilege name="http://tizen.org/privilege/productinfo"></tizen:privilege>
+   <tizen:privilege name="http://developer.samsung.com/privilege/avplay"></tizen:privilege>
+   <tizen:privilege name="http://developer.samsung.com/privilege/drmplay"></tizen:privilege>
+   <tizen:metadata key="http://tizen.org/metadata/app_ui_type/base_screen_resolution" value="extensive"></tizen:metadata>
+   <tizen:profile name="tv-samsung"></tizen:profile>
+</widget>

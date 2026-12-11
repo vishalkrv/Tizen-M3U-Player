@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080, initial-scale=1.0, user-scalable=no" />
+    <title>Tizen M3U IPTV Player</title>
+    <link rel="stylesheet" type="text/css" href="css/style.css" />
+    <script type="text/javascript" src="$WEBAPIS/webapis/webapis.js"></script>
+</head>
+<body>
+    <!-- Hardware video plane (Samsung TV AVPlay) & HTML5 video (Shaka DASH/Widevine) -->
+    <!-- <object id="av-player" type="application/avplayer"> is created on demand by js/player.js:
+         while it exists, Tizen 4.0 refuses MediaSource (MSE) in normal launches, which breaks DASH/Widevine. -->
+    <video id="html-player" playsinline></video>
+
+    <!-- Main 3-column TV Guide UI -->
+    <div id="app-shell">
+        <header id="top-bar">
+            <div class="brand-wrap">
+                <span class="brand-badge">IPTV</span>
+                <span id="playlist-title" class="playlist-pill">No playlist loaded</span>
+                <span id="epg-pill" class="epg-pill hidden">EPG</span>
+            </div>
+            <div class="top-right">
+                <div class="top-actions" id="top-actions">
+                    <button class="action-btn" data-action="search" tabindex="0">Search</button>
+                    <button class="action-btn" data-action="guide" tabindex="0">TV Guide</button>
+                    <button class="action-btn" data-action="playlists" tabindex="0">Playlists</button>
+                    <button class="action-btn" data-action="reload" tabindex="0">Reload</button>
+                    <button class="action-btn sub-toggle" id="sub-toggle-btn" data-action="toggle-sub" tabindex="0">&#9744; Hide subscription</button>
+                </div>
+                <div class="clock-wrap">
+                    <div id="clock-time" class="clock-time">--:--</div>
+                    <div id="clock-zone" class="clock-zone"></div>
+                </div>
+            </div>
+        </header>
+
+        <div id="search-bar" class="search-bar hidden">
+            <span class="search-label">Filter channels:</span>
+            <input id="search-input" type="text" placeholder="Type channel name and press Enter..." />
+            <button id="search-clear-btn" class="small-btn" data-action="clear-search">Clear</button>
+        </div>
+
+        <main id="main-grid">
+            <!-- Left column: Categories -->
+            <section id="category-pane" class="pane">
+                <div class="pane-header">Categories</div>
+                <div id="category-list" class="scroll-list"></div>
+            </section>
+
+            <!-- Center column: Channels (windowed for large M3U lists) -->
+            <section id="channel-pane" class="pane">
+                <div class="pane-header">
+                    <span id="channel-pane-title">Channels</span>
+                    <span id="channel-count" class="muted-count">0</span>
+                </div>
+                <div id="channel-list" class="scroll-list"></div>
+                <div id="channel-empty" class="empty-state hidden">
+                    No channels match this filter. Press <strong>Blue</strong> or select <strong>Playlists</strong> to load an M3U URL.
+                </div>
+            </section>
+
+            <!-- Right column: Live Preview + Now/Next -->
+            <section id="right-pane">
+                <div id="preview-stage">
+                    <div id="preview-overlay" class="preview-overlay">
+                        <div id="preview-badge" class="status-badge status-idle">READY</div>
+                        <div id="preview-message" class="preview-message">Select a channel and press OK to watch</div>
+                    </div>
+                </div>
+                <div id="info-card">
+                    <div class="now-head">
+                        <div id="now-playing-title" class="now-title">No channel selected</div>
+                        <div id="now-playing-meta" class="now-meta"></div>
+                    </div>
+
+                    <div id="prog-box" class="prog-box">
+                        <div class="prog-line">
+                            <span class="live-tag">NOW</span>
+                            <span id="prog-time" class="prog-time"></span>
+                            <span id="prog-title" class="prog-title">No programme information</span>
+                        </div>
+                        <div class="prog-bar"><div id="prog-bar-fill" class="prog-bar-fill"></div></div>
+                        <div id="prog-desc" class="prog-desc"></div>
+                        <div id="prog-next" class="prog-next"></div>
+                    </div>
+
+                    <div id="stream-diagnostics" class="diag-box">
+                        <div class="diag-row"><span class="diag-label">Status:</span> <span id="diag-status">Idle</span></div>
+                        <div class="diag-row"><span class="diag-label">Stream:</span> <span id="diag-stream">—</span></div>
+                        <div class="diag-row diag-url-row"><span class="diag-label">URL:</span> <span id="diag-url" class="diag-url">—</span></div>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <footer id="bottom-bar">
+            <span class="key-hint"><span class="dot dot-ok">OK</span> Play / Fullscreen</span>
+            <span class="key-hint"><span class="dot dot-ok">&#9654;</span> TV Guide (Right / INFO)</span>
+            <span class="key-hint"><span class="dot dot-red">RED</span> Reload</span>
+            <span class="key-hint"><span class="dot dot-green">GREEN</span> Search</span>
+            <span class="key-hint"><span class="dot dot-yellow">YELLOW</span> Favorite</span>
+            <span class="key-hint"><span class="dot dot-blue">BLUE</span> Playlists</span>
+            <span class="key-hint"><span class="dot dot-ch">CH +/-</span> Zap</span>
+            <span class="key-hint"><span class="dot dot-back">BACK</span> Exit</span>
+        </footer>
+    </div>
+
+    <!-- TV Guide / Schedule overlay -->
+    <div id="guide-overlay" class="guide-overlay hidden">
+        <div class="guide-header">
+            <div class="guide-ch">
+                <div id="guide-logo" class="guide-logo"></div>
+                <div>
+                    <div id="guide-ch-name" class="guide-ch-name">Channel</div>
+                    <div id="guide-ch-sub" class="guide-ch-sub"></div>
+                </div>
+            </div>
+            <div class="guide-help">&#9664; &#9654; change channel &nbsp;•&nbsp; &#9650; &#9660; browse &nbsp;•&nbsp; OK watch &nbsp;•&nbsp; BACK close</div>
+        </div>
+        <div class="guide-body">
+            <div id="guide-list" class="guide-list"></div>
+            <div id="guide-detail" class="guide-detail">
+                <div id="gd-day" class="gd-day"></div>
+                <div id="gd-title" class="gd-title"></div>
+                <div id="gd-time" class="gd-time"></div>
+                <div id="gd-meta" class="gd-meta"></div>
+                <div class="prog-bar gd-bar"><div id="gd-bar-fill" class="prog-bar-fill"></div></div>
+                <div id="gd-desc" class="gd-desc"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Fullscreen OSD Overlay -->
+    <div id="fullscreen-osd" class="hidden">
+        <div class="osd-card">
+            <div class="osd-top">
+                <span id="osd-num" class="osd-num">001</span>
+                <span id="osd-name" class="osd-name">Channel Name</span>
+                <span id="osd-clock" class="osd-clock"></span>
+                <span id="osd-status" class="status-badge status-playing">PLAYING</span>
+            </div>
+            <div id="osd-prog" class="osd-prog">
+                <div class="osd-prog-line"><span class="live-tag">NOW</span><span id="osd-prog-time" class="prog-time"></span><span id="osd-prog-title" class="osd-prog-title"></span></div>
+                <div class="prog-bar"><div id="osd-bar-fill" class="prog-bar-fill"></div></div>
+                <div id="osd-prog-desc" class="osd-prog-desc"></div>
+                <div id="osd-prog-next" class="prog-next"></div>
+            </div>
+            <div id="osd-meta" class="osd-meta">CH+/CH- or &#9650;&#9660; switch • OK pause • INFO guide • BACK exit fullscreen</div>
+        </div>
+    </div>
+
+    <!-- Playlist Manager Modal -->
+    <div id="playlist-modal" class="modal-backdrop hidden">
+        <div class="modal-panel">
+            <div class="modal-header">
+                <h2>Playlists &amp; TV Guide</h2>
+                <button id="modal-close-btn" class="action-btn modal-focusable" data-modal-action="close">Close (Back)</button>
+            </div>
+
+            <div class="modal-section">
+                <label class="field-label" for="pl-name-input">Playlist Name</label>
+                <input id="pl-name-input" class="modal-input modal-focusable" type="text" placeholder="My IPTV" value="My IPTV" />
+
+                <label class="field-label" for="pl-url-input">M3U / M3U8 Playlist URL</label>
+                <input id="pl-url-input" class="modal-input modal-focusable" type="url" placeholder="http://example.com/playlist.m3u" />
+
+                <div class="modal-btn-row">
+                    <button id="pl-load-url-btn" class="primary-btn modal-focusable" data-modal-action="load-url">Load &amp; Save URL</button>
+                    <button id="pl-load-demo-btn" class="action-btn modal-focusable" data-modal-action="load-demo">Load Public Test Streams</button>
+                </div>
+
+                <div id="modal-status" class="modal-status"></div>
+            </div>
+
+            <div class="modal-section epg-section">
+                <label class="field-label" for="epg-url-input">TV Guide (XMLTV .xml / .xml.gz) URL for the active playlist — auto-detected from x-tvg-url</label>
+                <input id="epg-url-input" class="modal-input modal-focusable" type="url" placeholder="https://example.com/epg.xml.gz" />
+                <div class="modal-btn-row">
+                    <button class="primary-btn modal-focusable" data-modal-action="epg-save">Save &amp; Refresh Guide</button>
+                    <button class="action-btn modal-focusable" data-modal-action="epg-shift-minus">Time &minus;30 min</button>
+                    <button class="action-btn modal-focusable" data-modal-action="epg-shift-plus">Time +30 min</button>
+                    <button class="action-btn modal-focusable" data-modal-action="epg-shift-reset">Reset</button>
+                </div>
+                <div id="epg-status" class="modal-status"></div>
+            </div>
+
+            <div class="modal-section">
+                <div class="field-label">Saved Playlists (OK to activate, Delete removes)</div>
+                <div id="saved-playlists-list" class="saved-playlists-list"></div>
+            </div>
+        </div>
+    </div>
+
+    <script type="text/javascript" src="js/config.js"></script>
+    <script type="text/javascript" src="js/diaglog.js"></script>
+    <script type="text/javascript" src="js/m3u-parser.js"></script>
+    <script type="text/javascript" src="js/storage.js"></script>
+    <script type="text/javascript" src="js/lib/pako_inflate.es5.min.js"></script>
+    <script type="text/javascript" src="js/epg-core.js"></script>
+    <script type="text/javascript" src="js/epg.js"></script>
+    <script type="text/javascript" src="js/player.js"></script>
+    <script type="text/javascript" src="main.js"></script>
+</body>
+</html>
