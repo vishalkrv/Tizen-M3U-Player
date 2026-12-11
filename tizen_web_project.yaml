@@ -68,6 +68,11 @@ excludes:
   - webUnitTest/*
   - \.tizen-rds/.*
   - .*\.code-workspace
+  - README\.md
+  - LICENSE
+  - docs/.*
+  - \.gitignore
+  - \.git/.*
 
 # project dependencies
 deps: []
